@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>متجر العاب العرب | Arab Games</title>
+<meta name="claude:search" content="متجر ألعاب عربي تجريبي: تصفح الألعاب حسب التصنيف، أضف لعبة، وتابع تحميلاتك وحسابك. Arab Games store demo.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10262b;--mute:#557075;--brand:#0b6e6a;--on:#fff;--gold:#f2b134;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root.dark{--bg:#0c1b1f;--card:#15292e;--ink:#e8f2f0;--mute:#9bb5b8;--brand:#35b3a8;--on:#06201e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif;padding-bottom:90px}
+header{display:flex;gap:8px;align-items:center;padding:12px 16px}
+h1{margin:0 auto 0 0;margin-inline-start:auto;font-size:1.15rem;font-weight:900}
+h2{font-size:1.1rem}
+main{max-width:640px;margin:auto;padding:0 16px}
+button,input,select,.btn{font:inherit;border-radius:10px;border:1px solid #8884;padding:8px 14px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+.go{background:var(--brand);color:var(--on);border:0}
+.hero{background:var(--brand);color:var(--on);border-radius:20px 20px 60px 20px;padding:24px;border-bottom:6px solid var(--gold)}
+.hero b{font-size:1.8rem;display:block;font-weight:900}
+.game{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px;margin:10px 0}
+.game i{font-style:normal;font-size:2rem}
+.game div{flex:1;min-width:0;overflow-wrap:anywhere}
+small{color:var(--mute);display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+form{display:grid;gap:10px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;padding:4px;font-size:.75rem}
+nav button[aria-current=true],.chips [aria-current=true]{background:var(--brand);color:var(--on)}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(90%,340px)}
+[hidden]{display:none!important}
+nav button[data-t=add]{font-size:2rem;line-height:1}
+section:not([hidden]),dialog[open]{animation:in .3s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+nav button{transition:background-color .3s,color .3s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.game{flex-wrap:wrap}
+.game div{min-width:130px}
+.game img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <button id="gear" aria-label="الإعدادات">الإعدادات</button>
+  <button id="acc">حساب Google</button>
+  <h1>العاب العرب</h1>
+</header>
+<main>
+  <section id="home">
+    <div class="hero"><b>Arab Games</b>متجر العاب العرب: اختر لعبتك وحمّلها.</div>
+    <p><input id="q" type="search" placeholder="ابحث عن لعبة" aria-label="ابحث عن لعبة" style="width:100%"></p><h2>أحدث الألعاب</h2><div id="latest"></div>
+  </section>
+  <section id="cats" hidden><h2>تصنيف الألعاب</h2><div class="chips" id="chips"></div><div id="filtered"></div></section>
+  <section id="add" hidden>
+    <h2>إضافة لعبة</h2>
+    <form id="form">
+      <input name="n" placeholder="اسم اللعبة" maxlength="59" required>
+      <input name="d" placeholder="وصف قصير (اختياري)" maxlength="150">
+      <input name="i" type="url" placeholder="رابط صورة اللعبة (اختياري)" maxlength="499">
+      <select name="c"></select>
+      <input name="u" type="url" maxlength="499" placeholder="رابط التحميل (اختياري)">
+      <button class="go">أضف اللعبة</button>
+    </form>
+  </section>
+  <section id="dl" hidden><h2>التحميلات</h2><div id="mine"></div></section>
+  <section id="me" hidden><h2>حسابي</h2><div id="profile"></div></section>
+</main>
+<nav id="nav"></nav>
+<dialog id="set">
+  <h2>الإعدادات</h2>
+  <p><button id="theme">تبديل الوضع الليلي</button></p>
+  <h3>تغيير ألوان الواجهة</h3><div class="chips" id="colors"></div>
+  <p><button id="wipe">مسح التحميلات</button></p>
+  <form method="dialog"><button class="go">إغلاق</button></form>
+</dialog>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ضع هنا إعدادات مشروعك من Firebase
+const firebaseConfig={
+  apiKey:'AIzaSyAsqFdTbfEdYhFqd5_wcrV3NgBDqPb9_8o',
+  authDomain:'arab-games-6e09e.firebaseapp.com',
+  projectId:'arab-games-6e09e',
+  appId:'1:763223817415:web:e286f6b6f756ccebc892e2'
+};
+let auth=null,store=null;
+const $=s=>document.querySelector(s);
+const tabs=[['home','','الرئيسية'],['cats','','التصنيف'],['add','','+'],['dl','','التحميلات'],['me','','حسابي']];
+const cats={'أكشن':'','سباق':'','رياضة':'','ألغاز':''};
+let db={games:[],dl:[],user:'',dark:false};
+try{Object.assign(db,JSON.parse(localStorage.getItem('ag2'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('ag2',JSON.stringify(db))}catch(e){}};
+let cat='أكشن';
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function list(box,items,empty){
+  box.replaceChildren();
+  if(!items.length)return box.append(el('p',empty));
+  items.forEach(g=>{
+    const row=el('div','','game'),info=el('div');
+    info.append(el('b',g.n),el('small',g.c));
+    if(g.d)info.append(el('small',g.d));
+    if(/^https:/.test(g.i||'')){const m=el('img');m.src=g.i;m.alt='';m.onerror=()=>m.remove();row.append(m)}
+    row.append(info);
+    const has=db.dl.includes(g.n);
+    if(has&&/^https?:/.test(g.u||'')){const a=el('a','فتح الرابط','btn');a.href=g.u;a.target='_blank';a.rel='noopener';row.append(a)}
+    else{const b=el('button',has?'تمت الإضافة':'تحميل','go');b.disabled=has;b.onclick=()=>{db.dl.push(g.n);save();draw()};row.append(b)}
+    if(!g.by||(auth&&auth.currentUser&&g.by==auth.currentUser.uid)){
+      const x=el('button','حذف');
+      x.onclick=()=>{
+        if(x.textContent=='حذف')return x.textContent='تأكيد الحذف';
+        const gone=()=>{db.dl=db.dl.filter(n=>n!=g.n);save();draw()};
+        if(g.id)store.collection('games').doc(g.id).delete().then(gone).catch(()=>alert('تعذر الحذف'));
+        else{db.games=db.games.filter(y=>y!==g);gone()}
+      };
+      row.append(x);
+    }
+    box.append(row);
+  });
+}
+const colors={'الافتراضي':'','أصفر':'#f5c518','أحمر':'#c62828','بنفسجي':'#6a1b9a','أخضر':'#2e7d32','أزرق':'#1565c0','برتقالي':'#ef6c00','وردي':'#c2185b'};
+Object.entries(colors).forEach(([n,v])=>{const b=el('button',n);b.style.borderBottom='8px solid '+(v||'#0b6e6a');b.onclick=()=>{db.color=v;save();draw()};$('#colors').append(b)});
+function draw(){
+  const st=document.documentElement.style,c=db.color;
+  [['--bg',35],['--card',15]].forEach(([k,p])=>c?st.setProperty(k,`color-mix(in srgb, ${c} ${p}%, ${db.dark?'#111':'#fff'})`):st.removeProperty(k));
+  st.setProperty('--mute',db.dark?'#c5d3d4':'#33494e');
+  if(c){st.setProperty('--brand',c);st.setProperty('--on',['#f5c518','#ef6c00'].includes(c)?'#111':'#fff')}else{st.removeProperty('--brand');st.removeProperty('--on')}
+  document.documentElement.classList.toggle('dark',db.dark);
+  list($('#latest'),[...db.games].reverse().filter(g=>g.n.toLowerCase().includes($('#q').value.trim().toLowerCase())),'لا توجد ألعاب بعد.');
+  $('#chips').replaceChildren(...Object.keys(cats).map(c=>{const b=el('button',c);b.setAttribute('aria-current',c==cat);b.onclick=()=>{cat=c;draw()};return b}));
+  list($('#filtered'),db.games.filter(g=>g.c==cat),'لا توجد ألعاب في هذا التصنيف، أضف لعبة.');
+  list($('#mine'),db.games.filter(g=>db.dl.includes(g.n)),'لم تحمّل أي لعبة بعد.');
+  $('#acc').textContent=(db.user||'حساب Google');
+  const p=$('#profile');p.replaceChildren();
+  if(db.user){const out=el('button','تسجيل الخروج');out.onclick=()=>auth.signOut();p.append(el('p','أهلاً '+db.user),out)}
+  else{
+    const b=el('button','تسجيل الدخول بحساب Google','go');
+    b.onclick=()=>auth?auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>alert('تعذر تسجيل الدخول')):alert('أضف إعدادات Firebase أولاً');
+    p.append(b);
+  }
+}
+function show(id){tabs.forEach(([t])=>{$('#'+t).hidden=t!=id;$('[data-t='+t+']').setAttribute('aria-current',t==id)})}
+tabs.forEach(([t,i,n])=>{const b=el('button');b.dataset.t=t;b.append(n);b.onclick=()=>show(t);$('#nav').append(b)});
+Object.keys(cats).forEach(c=>$('select').append(el('option',c)));
+$('#form').onsubmit=e=>{
+  e.preventDefault();const g=Object.fromEntries(new FormData(e.target));g.n=g.n.trim();
+  if(!g.n||db.games.some(x=>x.n==g.n))return alertName(e.target);
+  if(!auth||!auth.currentUser){alert('سجّل الدخول أولاً لإضافة لعبة');return show('me')}
+  const form=e.target;
+  store.collection('games').add({n:g.n,c:g.c,u:g.u,d:g.d,i:g.i,by:auth.currentUser.uid}).then(()=>{form.reset();show('home')}).catch(()=>alert('تعذرت إضافة اللعبة'));
+};
+function alertName(f){f.n.setCustomValidity('اكتب اسمًا جديدًا غير مكرر');f.reportValidity();f.n.oninput=()=>f.n.setCustomValidity('')}
+$('#q').oninput=draw;
+$('#acc').onclick=()=>show('me');
+$('#gear').onclick=()=>$('#set').showModal();
+$('#theme').onclick=()=>{db.dark=!db.dark;save();draw()};
+$('#wipe').onclick=()=>{db.dl=[];save();draw();$('#set').close()};
+db.games=[];db.user='';
+draw();show('home');
+if(window.firebase&&!firebaseConfig.apiKey.startsWith('PUT_')){
+  firebase.initializeApp(firebaseConfig);auth=firebase.auth();store=firebase.firestore();
+  auth.onAuthStateChanged(u=>{db.user=u?u.displayName:'';draw()});
+  store.collection('games').onSnapshot(q=>{db.games=q.docs.map(d=>({...d.data(),id:d.id}));draw()},()=>alert('تعذر تحميل الألعاب'));
+}
+</script>
+</body>
+</html>
